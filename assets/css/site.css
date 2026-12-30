@@ -307,7 +307,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .word { background: var(--paper); padding-top: clamp(56px, 7vw, 120px); }
 .word-stage {
   position: relative;
-  min-height: clamp(260px, 36vw, 520px);
+  min-height: clamp(240px, 30vw, 430px);
   display: flex; align-items: center; justify-content: center;
   padding: 0 var(--pad);
 }
@@ -316,8 +316,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   transform: translateY(-50%);
   width: 100%;
   display: flex; align-items: baseline; justify-content: center;
-  gap: 30vw;
-  font-size: clamp(46px, 13.4vw, 196px);
+  gap: 27.5vw;
+  font-size: clamp(48px, 15.2vw, 218px);
   line-height: 0.84;
   letter-spacing: -0.035em;
   color: var(--wine);
@@ -326,7 +326,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .word-photo {
   position: relative; z-index: 1;
-  width: min(27vw, 400px);
+  width: min(23.5vw, 356px);
   margin: 0;
   border-radius: var(--r);
   overflow: hidden;
@@ -680,8 +680,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .bb-go { grid-column: 2 / 3; margin: 4px 2px 2px 0; border-radius: 7px; padding: 14px 10px; }
 
   .word-stage { min-height: 52vw; padding: 0 14px; }
-  .word-mark { font-size: 12.6vw; gap: 30vw; }
-  .word-photo { width: 28vw; }
+  .word-stage { min-height: 0; padding: 0 var(--pad); flex-direction: column; justify-content: flex-start; }
+  .word-mark {
+    position: static; transform: none; width: 100%;
+    flex-direction: column; align-items: center; gap: 0;
+    font-size: 25.5vw; line-height: 0.84; letter-spacing: -0.045em;
+  }
+  .word-mark span { display: block; }
+  .word-photo { width: 60vw; margin: -2vw auto 0; }
 
   .story { padding: var(--section) var(--pad); }
   .story-cols { grid-template-columns: 1fr; gap: 18px; }

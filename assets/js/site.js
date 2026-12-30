@@ -124,10 +124,11 @@
       if (wr.bottom > -300 && wr.top < vh + 300) {
         var wp = (vh - wr.top) / (vh + wr.height);
         wp = Math.max(0, Math.min(1, wp));
-        var shift = (small ? 16 : 44) * (wp - 0.5) * 2;
-        wordSpans[0].style.transform = 'translate3d(' + shift.toFixed(1) + 'px,0,0)';
-        wordSpans[1].style.transform = 'translate3d(' + (-shift).toFixed(1) + 'px,0,0)';
-        if (wordPhoto) { wordPhoto.style.transform = 'scale(' + (1 + 0.07 * wp).toFixed(4) + ')'; }
+        var shift = (small ? 54 : 148) * (wp - 0.5) * 2;
+        var sc = 1 + 0.06 * wp;
+        wordSpans[0].style.transform = 'translate3d(' + shift.toFixed(1) + 'px,0,0) scale(' + sc.toFixed(4) + ')';
+        wordSpans[1].style.transform = 'translate3d(' + (-shift).toFixed(1) + 'px,0,0) scale(' + sc.toFixed(4) + ')';
+        if (wordImg) { wordImg.style.transform = 'scale(' + (1 + 0.09 * wp).toFixed(4) + ')'; }
       }
     }
   }
@@ -138,6 +139,7 @@
   var wordMark = document.querySelector('.word-mark');
   var wordSpans = wordMark ? wordMark.querySelectorAll('span') : [];
   var wordPhoto = document.querySelector('.word-photo');
+  var wordImg = wordPhoto ? wordPhoto.querySelector('img') : null;
   if (!reduce && wordStage && wordSpans.length) {
     plx.push({ el: document.createElement('i'), speed: 0, mode: 'noop' });
     plx.pop();
