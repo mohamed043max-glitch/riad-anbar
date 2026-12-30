@@ -637,6 +637,7 @@ address a { border-bottom: 1px solid var(--line); }
   }
   .nav::-webkit-scrollbar { display: none; }
   .nav a { white-space: nowrap; }
+  .nav { -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%); mask-image: linear-gradient(to right, #000 88%, transparent 100%); }
   .wordmark { font-size: 1.3rem; }
   .header-cta { padding: 10px 18px 9px; }
 
@@ -666,7 +667,8 @@ address a { border-bottom: 1px solid var(--line); }
   body { font-size: 1rem; }
   .hero-media img { height: 74svh; min-height: 420px; object-position: center 50%; }
   .hero-foot { flex-direction: column; gap: 4px; font-size: 0.625rem; }
-  .intro h1 { font-size: clamp(2.2rem, 9vw, 3.1rem); max-width: 16ch; }
+  .intro h1 { font-size: clamp(2.2rem, 9vw, 3.1rem); max-width: 18ch; }
+  .intro h1 br { display: none; }
   .intro { padding-top: clamp(48px, 12vw, 80px); }
   .lede { font-size: 1rem; }
   .facts-row, .specs { gap: 22px 20px; }
