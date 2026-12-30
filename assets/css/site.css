@@ -575,6 +575,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .included h2 { font-size: clamp(26px, 3vw, 44px); margin-bottom: clamp(24px, 3.4vw, 48px); }
 .inc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(20px, 3vw, 44px); }
 .inc-grid li { display: flex; flex-direction: column; gap: 7px; padding-top: 18px; border-top: 1px solid var(--line); }
+.inc-ic { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; margin-bottom: 10px; border-radius: 9px; background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--terra); }
+.inc-ic svg { width: 19px; height: 19px; display: block; }
 .inc-grid b { font-family: var(--serif); font-size: clamp(19px, 1.7vw, 24px); font-weight: 400; }
 .inc-grid span { font-size: 13px; color: var(--ink-2); line-height: 1.65; max-width: 34ch; }
 
