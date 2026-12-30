@@ -304,6 +304,19 @@
       if (!e.touches || !e.touches[0] || onControl(e.target)) { return; }
       spawn(e.touches[0].clientX, e.touches[0].clientY);
     }, { passive: true });
+  } else if (heroViews.length) {
+    heroViews.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var i = parseInt(b.getAttribute('data-view'), 10), v = VIEWS[i];
+        if (!v) { return; }
+        var small = window.matchMedia('(max-width: 700px)').matches;
+        var src = heroMedia ? heroMedia.querySelector('picture source') : null;
+        if (src) { src.setAttribute('srcset', small ? v.m : v.d); }
+        if (heroImg) { heroImg.removeAttribute('srcset'); heroImg.src = small ? v.m : v.d; }
+        if (viewLabel) { viewLabel.textContent = v.label; }
+        heroViews.forEach(function (x, n) { x.classList.toggle('is-on', n === i); });
+      });
+    });
   }
 
   /* ---------- hours ---------- */
