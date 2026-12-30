@@ -95,44 +95,134 @@
     frame();
   }
 
-  /* ---------- hero water: the photograph follows the pointer ---------- */
+  /* ---------- hero: a press sends a ripple out from that point ---------- */
   var hero = document.querySelector('.hero');
-  var heroPic = document.querySelector('.hero-media picture');
-  if (hero && heroPic && !reduce) {
-    var w = { tx: 0, ty: 0, cx: 0, cy: 0, last: 0, raf: 0, visible: true };
-    var ampX = small ? 14 : 44, ampY = small ? 10 : 30;
-    function kick() { if (!w.raf) { w.raf = requestAnimationFrame(step); } }
-    function setTarget(nx, ny) {
-      w.tx = nx * ampX; w.ty = ny * ampY; w.last = performance.now(); kick();
-    }
-    function fromPoint(e) {
+  var heroMedia = document.querySelector('.hero-media');
+  var heroImg = document.querySelector('.hero-media img');
+  var RIP_MAX = 5, RIP_LIFE = 3.0, TILE = 48;
+  var ripples = [];
+  window.__rippleLog = [];
+  window.__ripples = ripples;
+
+  function onControl(t) {
+    return !!(t && t.closest && t.closest('a, button, input, select, textarea, label, form'));
+  }
+
+  if (hero && heroMedia && heroImg && !reduce) {
+    var cvs = document.createElement('canvas');
+    cvs.className = 'hero-ripple';
+    cvs.setAttribute('aria-hidden', 'true');
+    heroMedia.appendChild(cvs);
+    var ctx = cvs.getContext('2d');
+    var src = document.createElement('canvas');
+    var sctx = src.getContext('2d');
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var texImg = new Image();
+    texImg.decoding = 'async';
+    texImg.src = heroImg.currentSrc || heroImg.src;
+    texImg.addEventListener('load', function () { ready = false; buildSource(); });
+    var W = 0, H = 0, raf = 0, ready = false;
+
+    function buildSource() {
+      if (!ctx || !sctx) { return; }
       var r = hero.getBoundingClientRect();
-      if (!r.height) { return; }
-      setTarget(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
+      var nw = Math.round(r.width), nh = Math.round(r.height);
+      if (nw < 8 || nh < 8) { return; }
+      if (ready && nw === W && nh === H) { return; }
+      W = nw; H = nh;
+      cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr);
+      cvs.style.width = W + 'px'; cvs.style.height = H + 'px';
+      src.width = cvs.width; src.height = cvs.height;
+      var sImg = (texImg.complete && texImg.naturalWidth) ? texImg : heroImg;
+      var iw = sImg.naturalWidth || 1600, ih = sImg.naturalHeight || 1000;
+      if (!iw || !ih) { return; }
+      var sc = Math.max(cvs.width / iw, cvs.height / ih) * 1.10;
+      var dw = iw * sc, dh = ih * sc;
+      sctx.clearRect(0, 0, src.width, src.height);
+      try { sctx.drawImage(sImg, (src.width - dw) / 2, (src.height - dh) * 0.42, dw, dh); }
+      catch (err) { return; }
+      ready = true;
+      cvs.classList.add('is-live');
+      draw(performance.now() / 1000);
     }
-    function step(t) {
-      w.raf = 0;
-      if (!w.visible) { return; }
-      if (t - w.last > 2200) {
-        w.tx = Math.sin(t / 4200) * ampX * 0.8;
-        w.ty = Math.cos(t / 5600) * ampY * 0.8;
+
+    function field(cx, cy, now) {
+      var dx = 0, dy = 0;
+      for (var i = 0; i < ripples.length; i++) {
+        var r = ripples[i];
+        var age = now - r.t;
+        if (age < 0 || age > RIP_LIFE) { continue; }
+        var vx = cx - r.x * W, vy = cy - r.y * H;
+        var dist = Math.sqrt(vx * vx + vy * vy) || 0.001;
+        var front = age * 300;
+        var band = Math.exp(-Math.pow((dist - front) / 112, 2));
+        var ring = Math.sin((dist - front) / 30) * band * Math.exp(-age * 0.55);
+        var amp = 26 * ring;
+        dx += (vx / dist) * amp;
+        dy += (vy / dist) * amp;
       }
-      w.cx += (w.tx - w.cx) * 0.055;
-      w.cy += (w.ty - w.cy) * 0.055;
-      var sc = 1.10 + Math.sin(t / 3200) * 0.007;
-      heroPic.style.transform = 'translate3d(' + w.cx.toFixed(2) + 'px,' + w.cy.toFixed(2) + 'px,0) scale(' + sc.toFixed(4) + ')';
+      return { x: dx, y: dy };
+    }
+
+    function draw(now) {
+      if (!ready) { return; }
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, cvs.width, cvs.height);
+      var T = TILE * dpr;
+      for (var y = 0; y < src.height; y += T) {
+        for (var x = 0; x < src.width; x += T) {
+          var w = Math.min(T + 2, src.width - x);
+          var h = Math.min(T + 2, src.height - y);
+          var d = field((x + w / 2) / dpr, (y + h / 2) / dpr, now);
+          ctx.drawImage(src, x, y, w, h, x + d.x * dpr, y + d.y * dpr, w, h);
+        }
+      }
+    }
+
+    function ring(x, y) {
+      var el = document.createElement('i');
+      el.className = 'hero-ring';
+      el.style.left = (x * 100) + '%';
+      el.style.top = (y * 100) + '%';
+      heroMedia.appendChild(el);
+      window.setTimeout(function () { if (el.parentNode) { el.parentNode.removeChild(el); } }, 1600);
+    }
+
+    function kick() { if (!raf) { raf = requestAnimationFrame(step); } }
+    function step() {
+      raf = 0;
+      var now = performance.now() / 1000;
+      for (var i = ripples.length - 1; i >= 0; i--) {
+        if (now - ripples[i].t > RIP_LIFE) { ripples.splice(i, 1); }
+      }
+      if (ready) { draw(now); }
+      if (ripples.length) { kick(); }
+    }
+
+    function spawn(clientX, clientY) {
+      if (!ready) { buildSource(); }
+      var r = hero.getBoundingClientRect();
+      if (!r.width) { return; }
+      var p = { x: (clientX - r.left) / r.width, y: (clientY - r.top) / r.height };
+      ripples.push({ x: p.x, y: p.y, t: performance.now() / 1000 });
+      if (ripples.length > RIP_MAX) { ripples.shift(); }
+      window.__rippleLog.push({ x: p.x, y: p.y, clientX: clientX, clientY: clientY });
+      if (!ready) { ring(p.x, p.y); }
       kick();
     }
-    hero.addEventListener('pointermove', fromPoint, { passive: true });
-    hero.addEventListener('touchmove', function (e) {
-      if (e.touches && e.touches[0]) { fromPoint(e.touches[0]); }
+
+    if (heroImg.complete) { buildSource(); }
+    else { heroImg.addEventListener('load', buildSource); }
+    window.addEventListener('resize', function () { ready = false; buildSource(); }, { passive: true });
+
+    hero.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'touch' || onControl(e.target)) { return; }
+      spawn(e.clientX, e.clientY);
     }, { passive: true });
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (entries) {
-        entries.forEach(function (en) { w.visible = en.isIntersecting; if (en.isIntersecting) { kick(); } });
-      }, { threshold: 0 }).observe(hero);
-    }
-    kick();
+    hero.addEventListener('touchstart', function (e) {
+      if (!e.touches || !e.touches[0] || onControl(e.target)) { return; }
+      spawn(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
   }
 
   /* ---------- hours ---------- */
