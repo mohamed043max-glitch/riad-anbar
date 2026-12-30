@@ -95,6 +95,46 @@
     frame();
   }
 
+  /* ---------- hero water: the photograph follows the pointer ---------- */
+  var hero = document.querySelector('.hero');
+  var heroPic = document.querySelector('.hero-media picture');
+  if (hero && heroPic && !reduce) {
+    var w = { tx: 0, ty: 0, cx: 0, cy: 0, last: 0, raf: 0, visible: true };
+    var ampX = small ? 14 : 44, ampY = small ? 10 : 30;
+    function kick() { if (!w.raf) { w.raf = requestAnimationFrame(step); } }
+    function setTarget(nx, ny) {
+      w.tx = nx * ampX; w.ty = ny * ampY; w.last = performance.now(); kick();
+    }
+    function fromPoint(e) {
+      var r = hero.getBoundingClientRect();
+      if (!r.height) { return; }
+      setTarget(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
+    }
+    function step(t) {
+      w.raf = 0;
+      if (!w.visible) { return; }
+      if (t - w.last > 2200) {
+        w.tx = Math.sin(t / 4200) * ampX * 0.8;
+        w.ty = Math.cos(t / 5600) * ampY * 0.8;
+      }
+      w.cx += (w.tx - w.cx) * 0.055;
+      w.cy += (w.ty - w.cy) * 0.055;
+      var sc = 1.10 + Math.sin(t / 3200) * 0.007;
+      heroPic.style.transform = 'translate3d(' + w.cx.toFixed(2) + 'px,' + w.cy.toFixed(2) + 'px,0) scale(' + sc.toFixed(4) + ')';
+      kick();
+    }
+    hero.addEventListener('pointermove', fromPoint, { passive: true });
+    hero.addEventListener('touchmove', function (e) {
+      if (e.touches && e.touches[0]) { fromPoint(e.touches[0]); }
+    }, { passive: true });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { w.visible = en.isIntersecting; if (en.isIntersecting) { kick(); } });
+      }, { threshold: 0 }).observe(hero);
+    }
+    kick();
+  }
+
   /* ---------- hours ---------- */
   var stops = [
     { t: '06:40', h: 'Before the city wakes',
