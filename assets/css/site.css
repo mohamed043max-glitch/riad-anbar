@@ -1,3 +1,4 @@
+[hidden] { display: none !important; }
 /* Riad Anbar — one stylesheet, no framework. */
 
 /* ---------- fonts ---------- */
@@ -22,14 +23,15 @@
   --paper: #f4ece1;
   --paper-2: #ece1d1;
   --ink: #17120f;
-  --ink-2: #4a423a;
-  --ink-3: #8c8175;
+  --ink-2: #3a322a;
+  --ink-3: #7a7065;
   --line: rgba(23, 18, 15, 0.14);
   --wine: #35161c;
   --wine-2: #2a1116;
   --terra: #a2482a;
   --sand: #e8d7bd;
   --ochre: #d9a763;
+  --gold: #c79a3f;
   --cream: #f7f0e4;
   --serif: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
   --sans: 'Jost', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -89,6 +91,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .btn-solid:hover { background: var(--ink); border-color: var(--ink); }
 .btn-ghost:hover { background: var(--ink); border-color: var(--ink); color: var(--cream); }
 .btn-light { border-color: rgba(247, 240, 228, 0.5); color: var(--cream); }
+.btn-gold { background: var(--gold); border-color: var(--gold); color: #221607; font-weight: 500; }
+.btn-gold:hover { background: #d9ab50; border-color: #d9ab50; color: #221607; }
+.tone-ochre .btn-gold { background: #8f5a1d; border-color: #8f5a1d; color: var(--cream); }
+.tone-ochre .btn-gold:hover { background: #7a4a15; border-color: #7a4a15; }
 .btn-light:hover { background: var(--cream); color: var(--wine); border-color: var(--cream); }
 
 /* ---------- reveal ---------- */
@@ -442,8 +448,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   border-top: 1px solid currentColor;
   border-color: color-mix(in srgb, currentColor 22%, transparent);
 }
-.price { font-family: var(--serif); font-size: clamp(19px, 1.7vw, 24px); line-height: 1.15; display: flex; flex-direction: column; gap: 3px; }
-.price em { font-family: var(--sans); font-style: normal; font-size: 11px; letter-spacing: 0.08em; opacity: 0.6; }
+.price { font-family: var(--serif); font-size: clamp(25px, 2.5vw, 34px); line-height: 1.1; display: flex; flex-direction: column; gap: 4px; letter-spacing: -0.01em; }
+.price em { font-family: var(--sans); font-style: normal; font-size: 11px; letter-spacing: 0.08em; opacity: 0.78; }
 .rooms-foot {
   max-width: 62ch; color: var(--ink-2); font-size: 13.5px;
   border-top: 1px solid var(--line); padding-top: 24px;

@@ -2,11 +2,10 @@
 set -e
 D=/downloads; O=/workspace/riad-anbar/assets/img
 mk(){ src=$1; name=$2; shift 2; for w in "$@"; do magick "$src" -resize ${w}x -strip -quality 80 -define webp:method=6 "$O/$name-$w.webp"; done; }
-magick "$D/noon.png" -modulate 100,84 -sigmoidal-contrast 2,50% /tmp/noon-g.png
 mk $D/hero-wide.png      hero    900 1400 2000
 mk $D/hero-portrait.png  hero-p  750 1200
 mk $D/rooftop.png        house   900 1400 2000
-mk /tmp/noon-g.png       noon    900 1400 2000
+mk $D/noon.png           noon    900 1400 2000
 mk $D/dawn.png           dawn    900 1400 2000
 mk $D/dusk.png           dusk    900 1400 2000
 mk $D/night.png          night   900 1400 2000
