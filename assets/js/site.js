@@ -95,14 +95,23 @@
     frame();
   }
 
-  /* ---------- hero: a press sends a ripple out from that point ---------- */
+  /* ---------- hero: water ripple on a press, water morph on a view change ---------- */
   var hero = document.querySelector('.hero');
   var heroMedia = document.querySelector('.hero-media');
   var heroImg = document.querySelector('.hero-media img');
-  var RIP_MAX = 5, RIP_LIFE = 3.0, TILE = 48;
+  var heroViews = document.querySelectorAll('.hv');
+  var viewLabel = document.getElementById('viewLabel');
+  var VIEWS = [
+    { d: 'assets/img/hero-2000.webp', m: 'assets/img/hero-p-1200.webp', label: 'The courtyard' },
+    { d: 'assets/img/house-2000.webp', m: 'assets/img/house-1400.webp', label: 'The roof' },
+    { d: 'assets/img/room1-2000.webp', m: 'assets/img/room1-1400.webp', label: 'Chambre Olive' },
+    { d: 'assets/img/dining-2000.webp', m: 'assets/img/dining-1400.webp', label: 'The table' }
+  ];
+  var RIP_MAX = 5, RIP_LIFE = 3.0, TILE = 24, MORPH = 1.15;
   var ripples = [];
+  var viewIdx = 0, morph = null, morphP = 0;
   window.__rippleLog = [];
-  window.__ripples = ripples;
+  window.__hero = { get index() { return viewIdx; }, get morphing() { return !!morph; } };
 
   function onControl(t) {
     return !!(t && t.closest && t.closest('a, button, input, select, textarea, label, form'));
@@ -114,78 +123,132 @@
     cvs.setAttribute('aria-hidden', 'true');
     heroMedia.appendChild(cvs);
     var ctx = cvs.getContext('2d');
-    var src = document.createElement('canvas');
-    var sctx = src.getContext('2d');
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var texImg = new Image();
-    texImg.decoding = 'async';
-    texImg.src = heroImg.currentSrc || heroImg.src;
-    texImg.addEventListener('load', function () { ready = false; buildSource(); });
-    var W = 0, H = 0, raf = 0, ready = false;
+    var isSmallScreen = window.matchMedia('(max-width: 700px)').matches;
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+    var isSmall = window.matchMedia('(max-width: 700px)').matches;
+    var imgs = [], W = 0, H = 0, ready = false, raf = 0;
+
+    function urlFor(i) { return isSmall ? VIEWS[i].m : VIEWS[i].d; }
+    function load(i) {
+      if (imgs[i]) { return imgs[i]; }
+      var im = new Image();
+      im.decoding = 'async';
+      im.src = urlFor(i);
+      im.addEventListener('load', function () { if (i === viewIdx) { ready = false; buildSource(); } kick(); });
+      imgs[i] = im;
+      return im;
+    }
 
     function buildSource() {
-      if (!ctx || !sctx) { return; }
       var r = hero.getBoundingClientRect();
       var nw = Math.round(r.width), nh = Math.round(r.height);
       if (nw < 8 || nh < 8) { return; }
-      if (ready && nw === W && nh === H) { return; }
       W = nw; H = nh;
       cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr);
       cvs.style.width = W + 'px'; cvs.style.height = H + 'px';
-      src.width = cvs.width; src.height = cvs.height;
-      var sImg = (texImg.complete && texImg.naturalWidth) ? texImg : heroImg;
-      var iw = sImg.naturalWidth || 1600, ih = sImg.naturalHeight || 1000;
-      if (!iw || !ih) { return; }
-      var sc = Math.max(cvs.width / iw, cvs.height / ih) * 1.10;
-      var dw = iw * sc, dh = ih * sc;
-      sctx.clearRect(0, 0, src.width, src.height);
-      try { sctx.drawImage(sImg, (src.width - dw) / 2, (src.height - dh) * 0.42, dw, dh); }
-      catch (err) { return; }
+      var im = imgs[viewIdx];
+      if (!im || !im.naturalWidth) { return; }
       ready = true;
       cvs.classList.add('is-live');
-      draw(performance.now() / 1000);
+      paint(performance.now() / 1000);
     }
 
-    function field(cx, cy, now) {
-      var dx = 0, dy = 0;
+    function cover(im) {
+      var iw = im.naturalWidth, ih = im.naturalHeight;
+      var sc = Math.max(cvs.width / iw, cvs.height / ih) * 1.10;
+      return { sc: sc, ox: (cvs.width - iw * sc) / 2, oy: (cvs.height - ih * sc) * 0.42 };
+    }
+
+    var pre = [];
+    function prepRipples(now) {
+      pre.length = 0;
       for (var i = 0; i < ripples.length; i++) {
-        var r = ripples[i];
-        var age = now - r.t;
+        var r = ripples[i], age = now - r.t;
         if (age < 0 || age > RIP_LIFE) { continue; }
-        var vx = cx - r.x * W, vy = cy - r.y * H;
+        var S = Math.max(0.42, Math.min(1.2, W / 1440));
+        pre.push({ x: r.x * W, y: r.y * H, front: age * 300 * S, S: S, decay: Math.exp(-age * 0.55), big: r.big || 1 });
+      }
+    }
+
+    function field(cx, cy) {
+      var dx = 0, dy = 0;
+      for (var i = 0; i < pre.length; i++) {
+        var r = pre[i];
+        var vx = cx - r.x, vy = cy - r.y;
         var dist = Math.sqrt(vx * vx + vy * vy) || 0.001;
-        var front = age * 300;
-        var band = Math.exp(-Math.pow((dist - front) / 112, 2));
-        var ring = Math.sin((dist - front) / 30) * band * Math.exp(-age * 0.55);
-        var amp = 26 * ring;
+        var t = (dist - r.front) / (168 * r.S);
+        var ring = Math.sin((dist - r.front) / (62 * r.S)) * Math.exp(-t * t) * r.decay;
+        var amp = 22 * r.big * r.S * ring;
         dx += (vx / dist) * amp;
         dy += (vy / dist) * amp;
+      }
+      if (morphP > 0) {
+        var k = Math.pow(1 - morphP, 1.35);
+        var A = Math.min(30, W * 0.021);
+        dx += Math.sin(cy * 0.0135 + morphP * 6.0) * A * k;
+        dy += Math.cos(cx * 0.0110 + morphP * 5.0) * A * 0.6 * k;
       }
       return { x: dx, y: dy };
     }
 
-    function draw(now) {
-      if (!ready) { return; }
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, cvs.width, cvs.height);
-      var T = TILE * dpr;
-      for (var y = 0; y < src.height; y += T) {
-        for (var x = 0; x < src.width; x += T) {
-          var w = Math.min(T + 2, src.width - x);
-          var h = Math.min(T + 2, src.height - y);
-          var d = field((x + w / 2) / dpr, (y + h / 2) / dpr, now);
-          ctx.drawImage(src, x, y, w, h, x + d.x * dpr, y + d.y * dpr, w, h);
+    var lat = null, LC = 0, LR = 0, T = 0;
+    function buildLattice() {
+      T = TILE * dpr;
+      LC = Math.ceil(cvs.width / T); LR = Math.ceil(cvs.height / T);
+      var need = (LC + 1) * (LR + 1) * 2;
+      if (!lat || lat.length < need) { lat = new Float32Array(need); }
+      var gw = LC + 1;
+      for (var j = 0; j <= LR; j++) {
+        var cy = Math.min(j * T, cvs.height) / dpr;
+        for (var i = 0; i <= LC; i++) {
+          var d = field(Math.min(i * T, cvs.width) / dpr, cy);
+          lat[j * gw + i] = d.x * dpr;
+          lat[need / 2 + j * gw + i] = d.y * dpr;
         }
       }
     }
 
-    function ring(x, y) {
-      var el = document.createElement('i');
-      el.className = 'hero-ring';
-      el.style.left = (x * 100) + '%';
-      el.style.top = (y * 100) + '%';
-      heroMedia.appendChild(el);
-      window.setTimeout(function () { if (el.parentNode) { el.parentNode.removeChild(el); } }, 1600);
+    function drawPass(im, m, alpha, sweep) {
+      if (!im || !im.naturalWidth) { return; }
+      var gw = LC + 1, off = (gw) * (LR + 1), gx = lat, gy = lat;
+      for (var jj = 0; jj < LR; jj++) {
+        var y = jj * T, h = Math.min(T, cvs.height - y), a = alpha;
+        if (sweep !== null) {
+          a = Math.max(0, Math.min(1, (sweep * 1.18 - (y / cvs.height)) / 0.18));
+          if (a <= 0.002) { continue; }
+        }
+        ctx.globalAlpha = a;
+        for (var ii = 0; ii < LC; ii++) {
+          var x = ii * T, w = Math.min(T, cvs.width - x);
+          var k0 = jj * gw + ii, k1 = k0 + 1, k2 = k0 + gw, k3 = k2 + 1;
+          var dxl = (gx[k0] + gx[k2]) * 0.5, dxr = (gx[k1] + gx[k3]) * 0.5;
+          var dyt = (gy[off + k0] + gy[off + k1]) * 0.5, dyb = (gy[off + k2] + gy[off + k3]) * 0.5;
+          ctx.drawImage(im, (x - m.ox) / m.sc, (y - m.oy) / m.sc, w / m.sc, h / m.sc,
+            x + dxl, y + dyt, Math.max(1, w + dxr - dxl), Math.max(1, h + dyb - dyt));
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function paint(now) {
+      if (!ready) { return; }
+      var p = 0;
+      if (morph) {
+        p = (now - morph.t0) / MORPH;
+        if (p >= 1) { viewIdx = morph.to; morph = null; p = 0; }
+      }
+      morphP = morph ? p : 0;
+      prepRipples(now);
+      buildLattice();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, cvs.width, cvs.height);
+      var from = imgs[viewIdx];
+      drawPass(from, cover(from), 1, null);
+      if (morph) {
+        var to = imgs[morph.to];
+        drawPass(to, cover(to), 1, p);
+      }
+      morphP = 0;
     }
 
     function kick() { if (!raf) { raf = requestAnimationFrame(step); } }
@@ -195,24 +258,42 @@
       for (var i = ripples.length - 1; i >= 0; i--) {
         if (now - ripples[i].t > RIP_LIFE) { ripples.splice(i, 1); }
       }
-      if (ready) { draw(now); }
-      if (ripples.length) { kick(); }
+      if (ready) { paint(now); }
+      if (ripples.length || morph) { kick(); }
     }
 
-    function spawn(clientX, clientY) {
-      if (!ready) { buildSource(); }
+    function spawn(clientX, clientY, big) {
       var r = hero.getBoundingClientRect();
       if (!r.width) { return; }
       var p = { x: (clientX - r.left) / r.width, y: (clientY - r.top) / r.height };
-      ripples.push({ x: p.x, y: p.y, t: performance.now() / 1000 });
+      ripples.push({ x: p.x, y: p.y, t: performance.now() / 1000, big: big || 1 });
       if (ripples.length > RIP_MAX) { ripples.shift(); }
       window.__rippleLog.push({ x: p.x, y: p.y, clientX: clientX, clientY: clientY });
-      if (!ready) { ring(p.x, p.y); }
       kick();
     }
 
-    if (heroImg.complete) { buildSource(); }
-    else { heroImg.addEventListener('load', buildSource); }
+    function show(i, clientX, clientY) {
+      if (i === viewIdx || morph) { return; }
+      load(i);
+      morph = { to: i, t0: performance.now() / 1000 };
+      spawn(clientX, clientY, 2.4);
+      if (viewLabel) { viewLabel.textContent = VIEWS[i].label; }
+      heroViews.forEach(function (b, n) { b.classList.toggle('is-on', n === i); });
+      kick();
+    }
+
+    heroViews.forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        var r = b.getBoundingClientRect();
+        show(parseInt(b.getAttribute('data-view'), 10), r.left + r.width / 2, r.top + r.height / 2);
+      });
+    });
+
+    load(0);
+    if (heroImg.complete) { buildSource(); } else { heroImg.addEventListener('load', buildSource); }
+    window.addEventListener('load', function () {
+      window.setTimeout(function () { load(1); load(2); load(3); }, 1200);
+    });
     window.addEventListener('resize', function () { ready = false; buildSource(); }, { passive: true });
 
     hero.addEventListener('pointerdown', function (e) {
