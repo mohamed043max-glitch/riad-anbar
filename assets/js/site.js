@@ -164,7 +164,7 @@
   ];
   var RIP_MAX = 5, RIP_LIFE = 3.0, TILE = 24, MORPH = 1.15, CYCLE = 4.6;
   var ripples = [];
-  var viewIdx = 0, morph = null, morphP = 0;
+  var viewIdx = 0, morph = null, morphP = 0, mo = null, sweepDir = 1;
   window.__rippleLog = [];
   window.__hero = { get index() { return viewIdx; }, get morphing() { return !!morph; } };
 
@@ -237,9 +237,12 @@
         dx += (vx / dist) * amp;
         dy += (vy / dist) * amp;
       }
-      if (morphP > 0) {
+      if (morphP > 0 && mo) {
         var k = Math.pow(1 - morphP, 1.35);
-        var A = Math.min(30, W * 0.021);
+        var mdx = cx - mo.ox, mdy = cy - mo.oy;
+        var mdist = Math.sqrt(mdx * mdx + mdy * mdy);
+        var near = Math.exp(-mdist / (mo.maxR * 0.55)) * 1.6 + 0.25;
+        var A = Math.min(30, W * 0.021) * Math.min(1.7, near);
         dx += Math.sin(cy * 0.0135 + morphP * 6.0) * A * k;
         dy += Math.cos(cx * 0.0110 + morphP * 5.0) * A * 0.6 * k;
       }
@@ -268,13 +271,20 @@
       var gw = LC + 1, off = (gw) * (LR + 1), gx = lat, gy = lat;
       for (var jj = 0; jj < LR; jj++) {
         var y = jj * T, h = Math.min(T, cvs.height - y), a = alpha;
-        if (sweep !== null) {
-          a = Math.max(0, Math.min(1, (sweep * 1.18 - (y / cvs.height)) / 0.18));
-          if (a <= 0.002) { continue; }
-        }
-        ctx.globalAlpha = a;
+        if (sweep === null) { ctx.globalAlpha = a; }
         for (var ii = 0; ii < LC; ii++) {
           var x = ii * T, w = Math.min(T, cvs.width - x);
+          if (sweep !== null) {
+            // the new view sweeps in from one edge of the frame, the boundary curling like water
+            var u = (x + w * 0.5) / cvs.width;
+            var edge = Math.sin((y + h * 0.5) * 0.0075 * dpr + sweep * 7.5) * 0.045
+                     + Math.sin((y + h * 0.5) * 0.019 * dpr - sweep * 5.0) * 0.02;
+            var q = mo && mo.dir > 0 ? (1 - u) : u;
+            a = (sweep * 1.2 - (q + edge)) / 0.20;
+            a = a > 1 ? 1 : (a < 0 ? 0 : a);
+            if (a <= 0.004) { continue; }
+            ctx.globalAlpha = a;
+          }
           var k0 = jj * gw + ii, k1 = k0 + 1, k2 = k0 + gw, k3 = k2 + 1;
           var dxl = (gx[k0] + gx[k2]) * 0.5, dxr = (gx[k1] + gx[k3]) * 0.5;
           var dyt = (gy[off + k0] + gy[off + k1]) * 0.5, dyb = (gy[off + k2] + gy[off + k3]) * 0.5;
@@ -298,6 +308,14 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, cvs.width, cvs.height);
       var from = imgs[viewIdx];
+      if (morph) {
+        var oxp = morph.ox * cvs.width, oyp = morph.oy * cvs.height;
+        mo = {
+          dir: morph.dir, ox: oxp, oy: oyp,
+          maxR: Math.sqrt(Math.max(oxp, cvs.width - oxp) * Math.max(oxp, cvs.width - oxp) +
+                          Math.max(oyp, cvs.height - oyp) * Math.max(oyp, cvs.height - oyp))
+        };
+      }
       drawPass(from, cover(from), 1, null);
       if (morph) {
         var to = imgs[morph.to];
@@ -330,7 +348,14 @@
     function show(i, clientX, clientY) {
       if (i === viewIdx || morph) { return; }
       load(i);
-      morph = { to: i, t0: performance.now() / 1000 };
+      var hr = hero.getBoundingClientRect();
+      sweepDir = -sweepDir;
+      morph = {
+        dir: sweepDir,
+        to: i, t0: performance.now() / 1000,
+        ox: hr.width ? Math.max(0, Math.min(1, (clientX - hr.left) / hr.width)) : 0.5,
+        oy: hr.height ? Math.max(0, Math.min(1, (clientY - hr.top) / hr.height)) : 0.5
+      };
       spawn(clientX, clientY, 2.4);
       if (viewLabel) { viewLabel.textContent = VIEWS[i].label; }
       heroViews.forEach(function (b, n) { b.classList.toggle('is-on', n === i); });
