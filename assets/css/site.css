@@ -699,3 +699,56 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .word-photo, .room-fig img, .table-media, [data-plx] { transform: none !important; }
   * { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
 }
+
+/* ================= trips from the front door ================= */
+.trips { padding: var(--section) var(--pad); max-width: 1440px; margin: 0 auto; }
+.trips h2 { font-size: clamp(30px, 4.2vw, 62px); line-height: 1.04; margin: 16px 0 clamp(14px, 2vw, 22px); max-width: 18ch; }
+.trips-lead { color: var(--ink-2); max-width: 56ch; margin-bottom: clamp(26px, 3.6vw, 48px); }
+.trip-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.trip-list li { display: grid; grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.5fr) auto; gap: 4px clamp(20px, 3vw, 56px); align-items: start; padding: clamp(22px, 3vw, 34px) 0; border-bottom: 1px solid var(--line); }
+.trip-head h3 { font-family: var(--serif); font-weight: 400; font-size: clamp(25px, 2.9vw, 40px); line-height: 1.06; margin: 0; letter-spacing: -0.01em; }
+.trip-where { margin: 6px 0 0; font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-3); }
+.trip-fig { text-align: right; white-space: nowrap; }
+.trip-fig b { display: block; font-family: var(--sans); font-weight: 500; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; }
+.trip-fig span { display: block; margin-top: 3px; font-size: 12.5px; color: var(--ink-3); }
+.trip-fig { grid-column: 3; grid-row: 1; }
+.trip-note { grid-column: 2; grid-row: 1; margin: 2px 0 0; color: var(--ink-2); max-width: 58ch; font-size: 14.5px; }
+.trip-head { grid-column: 1; grid-row: 1; }
+
+/* ================= the rest of the country ================= */
+.country { background: var(--wine); color: var(--cream); padding: var(--section) var(--pad); }
+.country-in { max-width: 1440px; margin: 0 auto; }
+.country-head h2 { font-size: clamp(30px, 4.2vw, 62px); line-height: 1.04; margin: 16px 0 clamp(14px, 2vw, 22px); max-width: 18ch; }
+.country-lead { color: rgba(247, 240, 228, 0.72); max-width: 52ch; margin-bottom: clamp(26px, 3.6vw, 48px); }
+.country .eyebrow { color: rgba(247, 240, 228, 0.6); }
+.country-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); gap: clamp(28px, 5vw, 72px); align-items: start; }
+.dist { width: 100%; border-collapse: collapse; }
+.dist th, .dist td { padding: 12px 0; border-bottom: 1px solid rgba(247, 240, 228, 0.16); font-size: 14px; font-weight: 400; text-align: left; }
+.dist thead th { font-size: 10.5px; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(247, 240, 228, 0.55); padding-bottom: 10px; }
+.dist thead th:nth-child(2), .dist thead th:nth-child(3) { text-align: right; }
+.dist tbody th { font-family: var(--serif); font-size: clamp(18px, 1.6vw, 23px); letter-spacing: 0.01em; color: var(--cream); }
+.dist td { text-align: right; color: rgba(247, 240, 228, 0.8); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dist tbody tr:last-child th, .dist tbody tr:last-child td { border-bottom: 0; }
+.map { margin: 0; }
+.map-svg { width: 100%; max-width: 430px; height: auto; display: block; overflow: visible; margin-left: auto; }
+.map-land { fill: none; stroke: rgba(247, 240, 228, 0.34); stroke-width: 1.3; }
+.map-dot { fill: var(--ochre); }
+.map-home { fill: var(--cream); }
+.map-halo { fill: none; stroke: rgba(247, 240, 228, 0.42); stroke-width: 1; }
+.map-lb { fill: rgba(247, 240, 228, 0.78); font-family: var(--sans); font-size: 10.5px; letter-spacing: 0.13em; text-transform: uppercase; }
+.map-lb-home { fill: var(--cream); font-weight: 500; }
+.map figcaption { margin-top: 14px; font-size: 12.5px; line-height: 1.55; color: rgba(247, 240, 228, 0.6); max-width: 46ch; }
+
+@media (max-width: 860px) {
+  .country-grid { grid-template-columns: 1fr; gap: clamp(26px, 6vw, 40px); }
+  .map { max-width: 460px; }
+}
+@media (max-width: 700px) {
+  .trip-list li { grid-template-columns: 1fr; }
+  .trip-head, .trip-fig, .trip-note { grid-column: 1; grid-row: auto; }
+  .map-svg { margin: 0; }
+  .trip-fig { text-align: left; display: flex; align-items: baseline; gap: 12px; }
+  .trip-fig span { margin-top: 0; }
+  .dist th, .dist td { padding: 10px 0; font-size: 13px; }
+  .dist tbody th { font-size: 18px; }
+}
