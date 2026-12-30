@@ -107,7 +107,7 @@
     { d: 'assets/img/room1-2000.webp', m: 'assets/img/room1-1400.webp', label: 'Chambre Olive' },
     { d: 'assets/img/dining-2000.webp', m: 'assets/img/dining-1400.webp', label: 'The table' }
   ];
-  var RIP_MAX = 5, RIP_LIFE = 3.0, TILE = 24, MORPH = 1.15;
+  var RIP_MAX = 5, RIP_LIFE = 3.0, TILE = 24, MORPH = 1.15, CYCLE = 4.6;
   var ripples = [];
   var viewIdx = 0, morph = null, morphP = 0;
   window.__rippleLog = [];
@@ -282,12 +282,30 @@
       kick();
     }
 
+    var cycleTimer = 0, heroOnScreen = true, autoOn = true;
+    function centreOf(b) { var r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+    function cycle() {
+      clearTimeout(cycleTimer);
+      cycleTimer = window.setTimeout(function () {
+        if (!autoOn || document.hidden || !heroOnScreen) { cycle(); return; }
+        if (morph) { cycleTimer = window.setTimeout(cycle, 400); return; }
+        var n = (viewIdx + 1) % VIEWS.length, c = centreOf(heroViews[n]);
+        show(n, c.x, c.y);
+        cycle();
+      }, CYCLE * 1000);
+    }
     heroViews.forEach(function (b) {
-      b.addEventListener('click', function (e) {
-        var r = b.getBoundingClientRect();
-        show(parseInt(b.getAttribute('data-view'), 10), r.left + r.width / 2, r.top + r.height / 2);
+      b.addEventListener('click', function () {
+        var c = centreOf(b);
+        show(parseInt(b.getAttribute('data-view'), 10), c.x, c.y);
+        cycle();
       });
     });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) { heroOnScreen = es[0].isIntersecting; }, { threshold: 0.15 }).observe(hero);
+    }
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { cycle(); } });
+    cycle();
 
     load(0);
     if (heroImg.complete) { buildSource(); } else { heroImg.addEventListener('load', buildSource); }
