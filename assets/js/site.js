@@ -12,7 +12,7 @@
   } else {
     rv.forEach(function (el, i) {
       if (el.classList.contains('room-panel')) {
-        el.setAttribute('data-rv', el.closest('.room--flip') ? 'left' : 'right');
+        el.setAttribute('data-rv', 'right');
       } else if (el.tagName === 'FIGURE') {
         el.setAttribute('data-rv', i % 2 ? 'photo' : 'rise');
       }
@@ -28,7 +28,7 @@
   /* ---------- room photographs uncovered as their panel arrives ---------- */
   var figs = Array.prototype.slice.call(document.querySelectorAll('.room-fig'));
   figs.forEach(function (f) {
-    f.setAttribute('data-side', f.closest('.room--flip') ? 'left' : 'right');
+    f.setAttribute('data-side', 'right');
     if (reduce) return;
     var c = document.createElement('span');
     c.className = 'fig-curtain';
