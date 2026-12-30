@@ -10,6 +10,13 @@
   if (reduce || !('IntersectionObserver' in window)) {
     rv.forEach(function (el) { el.classList.add('is-in'); });
   } else {
+    rv.forEach(function (el, i) {
+      if (el.classList.contains('room-panel')) {
+        el.setAttribute('data-rv', el.closest('.room--flip') ? 'left' : 'right');
+      } else if (el.tagName === 'FIGURE') {
+        el.setAttribute('data-rv', i % 2 ? 'photo' : 'rise');
+      }
+    });
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
         if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
@@ -85,9 +92,29 @@
       var y = progress * amp * (p.speed < 0 ? -1 : 1) * Math.abs(p.speed) / Math.max(Math.abs(p.speed), 0.06);
       p.el.style.transform = 'translate3d(0,' + y.toFixed(1) + 'px,0)';
     }
+
+    if (wordStage && wordSpans.length) {
+      var wr = wordStage.getBoundingClientRect();
+      if (wr.bottom > -300 && wr.top < vh + 300) {
+        var wp = (vh - wr.top) / (vh + wr.height);
+        wp = Math.max(0, Math.min(1, wp));
+        var shift = (small ? 16 : 44) * (wp - 0.5) * 2;
+        wordSpans[0].style.transform = 'translate3d(' + shift.toFixed(1) + 'px,0,0)';
+        wordSpans[1].style.transform = 'translate3d(' + (-shift).toFixed(1) + 'px,0,0)';
+        if (wordPhoto) { wordPhoto.style.transform = 'scale(' + (1 + 0.07 * wp).toFixed(4) + ')'; }
+      }
+    }
   }
   function onScroll() {
     if (!ticking) { ticking = true; requestAnimationFrame(frame); }
+  }
+  var wordStage = document.querySelector('.word-stage');
+  var wordMark = document.querySelector('.word-mark');
+  var wordSpans = wordMark ? wordMark.querySelectorAll('span') : [];
+  var wordPhoto = document.querySelector('.word-photo');
+  if (!reduce && wordStage && wordSpans.length) {
+    plx.push({ el: document.createElement('i'), speed: 0, mode: 'noop' });
+    plx.pop();
   }
   if (!reduce && plx.length) {
     window.addEventListener('scroll', onScroll, { passive: true });
