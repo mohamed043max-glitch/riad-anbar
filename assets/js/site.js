@@ -25,6 +25,32 @@
     rv.forEach(function (el) { io.observe(el); });
   }
 
+  /* ---------- room photographs uncovered as their panel arrives ---------- */
+  var figs = Array.prototype.slice.call(document.querySelectorAll('.room-fig'));
+  figs.forEach(function (f) {
+    f.setAttribute('data-side', f.closest('.room--flip') ? 'left' : 'right');
+    if (reduce) return;
+    var c = document.createElement('span');
+    c.className = 'fig-curtain';
+    c.setAttribute('aria-hidden', 'true');
+    f.appendChild(c);
+  });
+  if (!reduce && figs.length && 'IntersectionObserver' in window) {
+    var fio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var f = e.target;
+        f.classList.add('fig-in');
+        fio.unobserve(f);
+        setTimeout(function () {
+          var c = f.querySelector('.fig-curtain');
+          if (c && c.parentNode) c.parentNode.removeChild(c);
+        }, 1600);
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    figs.forEach(function (f) { fio.observe(f); });
+  }
+
   /* ---------- nav state ---------- */
   var nav = document.getElementById('nav');
   var lastStuck = false;

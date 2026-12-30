@@ -462,6 +462,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
   position: absolute; inset: -8% 0 auto;
   will-change: transform;
 }
+.room-fig .fig-curtain {
+  position: absolute; inset: -2px; z-index: 3; pointer-events: none;
+  background: var(--paper);
+  transition: transform 1.25s cubic-bezier(0.62, 0.02, 0.2, 1);
+  will-change: transform;
+}
+.room-fig.fig-in .fig-curtain { transform: translate3d(-102%, 0, 0) skewY(1.5deg); }
+.room-fig[data-side="left"].fig-in .fig-curtain { transform: translate3d(102%, 0, 0) skewY(-1.5deg); }
 .room-panel {
   position: relative;
   border-radius: var(--r);
