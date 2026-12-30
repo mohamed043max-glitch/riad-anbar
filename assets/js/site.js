@@ -1,94 +1,203 @@
-/* Riad Anbar — behaviour: reveal on scroll, gallery lightbox, enquiry form. */
+/* Riad Anbar — behaviour: reveal, parallax, hours scrubber, enquiry. */
 (function () {
   'use strict';
 
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var small = window.matchMedia('(max-width: 860px)').matches;
 
   /* ---------- reveal on scroll ---------- */
-  var targets = document.querySelectorAll(
-    '.intro > *, .section-head > *, .house-text > *, .house-figure, .specs > div, ' +
-    '.quote-band p, .room, .rooms-foot, .g-item, .wide-open, ' +
-    '.table-text > *, .table-media figure, .medina-text > *, .medina-figure, .walks > div, ' +
-    '.enquire-text > *, .form > *, .footer-top > *, .footer-mark'
-  );
-
-  if (!reduce && 'IntersectionObserver' in window) {
+  var rv = Array.prototype.slice.call(document.querySelectorAll('.rv'));
+  if (reduce || !('IntersectionObserver' in window)) {
+    rv.forEach(function (el) { el.classList.add('is-in'); });
+  } else {
     var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-in');
-          io.unobserve(entry.target);
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('is-in'); io.unobserve(e.target); }
+      });
+    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.06 });
+    rv.forEach(function (el) { io.observe(el); });
+  }
+
+  /* ---------- nav state ---------- */
+  var nav = document.getElementById('nav');
+  var lastStuck = false;
+  function navState() {
+    var stuck = window.scrollY > 40;
+    if (stuck !== lastStuck) { nav.classList.toggle('is-stuck', stuck); lastStuck = stuck; }
+  }
+  navState();
+
+  /* ---------- menu ---------- */
+  var menuBtn = document.getElementById('menuBtn');
+  var menu = document.getElementById('menuPanel');
+  function setMenu(open) {
+    menuBtn.setAttribute('aria-expanded', String(open));
+    menuBtn.textContent = open ? 'Close' : 'Menu';
+    document.body.style.overflow = open ? 'hidden' : '';
+    if (open) {
+      menu.hidden = false;
+      requestAnimationFrame(function () { menu.classList.add('is-open'); });
+    } else {
+      menu.classList.remove('is-open');
+      window.setTimeout(function () { menu.hidden = true; }, 380);
+    }
+  }
+  menuBtn.addEventListener('click', function () {
+    setMenu(menuBtn.getAttribute('aria-expanded') !== 'true');
+  });
+  menu.querySelectorAll('a').forEach(function (a) {
+    a.addEventListener('click', function () { setMenu(false); });
+  });
+
+  /* ---------- parallax ---------- */
+  var plx = [];
+  document.querySelectorAll('[data-plx]').forEach(function (el) {
+    var speed = parseFloat(el.getAttribute('data-plx')) || 0;
+    if (el.classList.contains('room-fig')) {
+      plx.push({ el: el.querySelector('img'), speed: speed, mode: 'img' });
+    } else if (el.classList.contains('table-media')) {
+      plx.push({ el: el, speed: speed, mode: 'bg' });
+    } else {
+      plx.push({ el: el, speed: speed, mode: 'el' });
+    }
+  });
+  var heroMedia = document.querySelector('.hero-media');
+
+  var ticking = false;
+  function frame() {
+    ticking = false;
+    var vh = window.innerHeight;
+    navState();
+
+    if (heroMedia && !reduce && window.scrollY < vh * 1.2) {
+      heroMedia.style.transform = 'translate3d(0,' + (window.scrollY * 0.18).toFixed(1) + 'px,0)';
+    }
+
+    for (var i = 0; i < plx.length; i++) {
+      var p = plx[i];
+      var r = p.el.getBoundingClientRect();
+      if (r.bottom < -200 || r.top > vh + 200) continue;
+      var progress = (vh / 2 - (r.top + r.height / 2)) / (vh / 2 + r.height / 2);
+      var amp;
+      if (p.mode === 'img') amp = r.height * 0.07;
+      else if (p.mode === 'bg') amp = r.height * 0.09;
+      else amp = small ? 46 : 104;
+      var y = progress * amp * (p.speed < 0 ? -1 : 1) * Math.abs(p.speed) / Math.max(Math.abs(p.speed), 0.06);
+      p.el.style.transform = 'translate3d(0,' + y.toFixed(1) + 'px,0)';
+    }
+  }
+  function onScroll() {
+    if (!ticking) { ticking = true; requestAnimationFrame(frame); }
+  }
+  if (!reduce && plx.length) {
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    frame();
+  }
+
+  /* ---------- hours ---------- */
+  var stops = [
+    { t: '06:40', h: 'Before the city wakes',
+      p: 'Coffee is on the roof from half past six. The call to prayer reaches us from the Koutoubia a little before seven, and the swifts start on the courtyard about the same time. Nobody will knock on your door.' },
+    { t: '13:00', h: 'The hour to be still',
+      p: 'At the hottest part of the day the courtyard is in shade and the pool holds the cold. Lunch is cold plates, fruit, and nothing that needs an oven. The medina empties; the house does not.' },
+    { t: '18:30', h: 'The roof, when the Atlas goes pink',
+      p: 'Ten minutes before sunset the light comes off the mountains and the whole medina turns the colour of the walls. Bring a glass up. In July the mountains are a rumour; in January they are a white line behind the city.' },
+    { t: '21:30', h: 'Dinner, one sitting',
+      p: 'Thursday and Saturday, four courses at eight. The menu is decided at the market that morning, so tell us at breakfast what you do not eat. Afterwards, tea on the roof until the last lamp goes out at eleven.' }
+  ];
+  var figs = Array.prototype.slice.call(document.querySelectorAll('.h-fig'));
+  var ticks = Array.prototype.slice.call(document.querySelectorAll('.h-tick'));
+  var timeEl = document.getElementById('hTime');
+  var titleEl = document.getElementById('hTitle');
+  var bodyEl = document.getElementById('hBody');
+  var progEl = document.getElementById('hProgress');
+
+  function setStop(i) {
+    if (i === setStop.current) return;
+    setStop.current = i;
+    figs.forEach(function (f, n) { f.classList.toggle('is-on', n === i); });
+    ticks.forEach(function (t, n) {
+      t.classList.toggle('is-on', n === i);
+      t.setAttribute('aria-selected', String(n === i));
+    });
+    var s = stops[i];
+    timeEl.textContent = s.t;
+    titleEl.textContent = s.h;
+    bodyEl.textContent = s.p;
+    if (!reduce) {
+      timeEl.classList.remove('is-swap');
+      void timeEl.offsetWidth;
+      timeEl.classList.add('is-swap');
+    }
+    var t = ticks[i];
+    progEl.style.left = t.offsetLeft + 'px';
+    progEl.style.width = t.offsetWidth + 'px';
+  }
+  setStop.current = -1;
+  ticks.forEach(function (t) {
+    t.addEventListener('click', function () { setStop(parseInt(t.getAttribute('data-i'), 10)); });
+  });
+  setStop(0);
+  window.addEventListener('resize', function () {
+    var t = ticks[setStop.current];
+    if (t) { progEl.style.left = t.offsetLeft + 'px'; progEl.style.width = t.offsetWidth + 'px'; }
+  }, { passive: true });
+
+  /* keyboard: left / right between hours */
+  document.querySelector('.h-track').addEventListener('keydown', function (e) {
+    var i = setStop.current;
+    if (e.key === 'ArrowRight') { e.preventDefault(); setStop(Math.min(3, i + 1)); ticks[setStop.current].focus(); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); setStop(Math.max(0, i - 1)); ticks[setStop.current].focus(); }
+  });
+
+  /* ---------- booking bar -> enquiry ---------- */
+  var form = document.getElementById('form');
+  document.getElementById('bookbar').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var arrive = document.getElementById('bbArrive').value;
+    var guests = document.getElementById('bbGuests').value.replace(' guests', '').replace(' guest', '');
+    if (arrive) { form.querySelector('[name="arrival"]').value = arrive; }
+    var leave = document.getElementById('bbLeave').value;
+    if (arrive && leave) {
+      var nights = Math.round((new Date(leave) - new Date(arrive)) / 86400000);
+      if (nights > 0) {
+        var sel = form.querySelector('[name="nights"]');
+        for (var i = 0; i < sel.options.length; i++) {
+          if (parseInt(sel.options[i].value, 10) === nights) { sel.selectedIndex = i; break; }
+          if (nights >= 7 && sel.options[i].value === '7 or more') { sel.selectedIndex = i; break; }
         }
-      });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
-
-    targets.forEach(function (el, i) {
-      el.classList.add('reveal');
-      el.style.transitionDelay = (Math.min(i % 4, 3) * 60) + 'ms';
-      io.observe(el);
-    });
-  }
-
-  /* ---------- lightbox ---------- */
-  var dialog = document.getElementById('lightbox');
-  var dialogImg = dialog ? dialog.querySelector('img') : null;
-  var dialogCap = dialog ? dialog.querySelector('.lightbox-cap') : null;
-
-  if (dialog && dialogImg && typeof dialog.showModal === 'function') {
-    document.querySelectorAll('.g-item button').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        dialogImg.src = btn.getAttribute('data-full');
-        dialogImg.alt = btn.querySelector('img') ? btn.querySelector('img').alt : '';
-        dialogCap.textContent = btn.getAttribute('data-cap') || '';
-        dialog.showModal();
-      });
-    });
-
-    dialog.addEventListener('click', function (event) {
-      if (event.target === dialog || event.target.classList.contains('lightbox-close')) {
-        dialog.close();
       }
-    });
-
-    dialog.addEventListener('close', function () {
-      dialogImg.removeAttribute('src');
-    });
-  }
+    }
+    var g = form.querySelector('[name="guests"]');
+    for (var j = 0; j < g.options.length; j++) {
+      if (g.options[j].value === guests) { g.selectedIndex = j; break; }
+    }
+    document.getElementById('enquire').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    window.setTimeout(function () { form.querySelector('[name="name"]').focus({ preventScroll: true }); }, reduce ? 0 : 700);
+  });
 
   /* ---------- enquiry form ---------- */
-  var form = document.querySelector('.form');
-  var done = document.querySelector('.form-done');
-  var error = document.querySelector('.form-error');
+  var done = document.getElementById('formDone');
+  var err = document.getElementById('fErr');
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = form.querySelector('[name="name"]');
+    var email = form.querySelector('[name="email"]');
+    var arrival = form.querySelector('[name="arrival"]');
+    var ok = name.value.trim() && /.+@.+\..+/.test(email.value) && arrival.value;
+    if (!ok) {
+      err.hidden = false;
+      (!name.value.trim() ? name : !/.+@.+\..+/.test(email.value) ? email : arrival).focus();
+      return;
+    }
+    err.hidden = true;
+    document.getElementById('doneMail').textContent = email.value.trim();
+    form.hidden = true;
+    done.hidden = false;
+  });
 
-  if (form && done) {
-    form.addEventListener('submit', function (event) {
-      event.preventDefault();
-      var name = form.querySelector('#name');
-      var email = form.querySelector('#email');
-      var arrival = form.querySelector('#arrival');
-      var ok = name.value.trim().length > 1 &&
-               /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim()) &&
-               arrival.value !== '';
-
-      if (!ok) {
-        if (error) error.hidden = false;
-        (!name.value.trim() ? name : (!email.value.trim() ? email : arrival)).focus();
-        return;
-      }
-      if (error) error.hidden = true;
-
-      var slot = done.querySelector('.form-done-email');
-      if (slot) slot.textContent = email.value.trim();
-
-      var intro = document.querySelector('.enquire-text');
-      if (intro) intro.hidden = true;
-      form.hidden = true;
-      done.hidden = false;
-      done.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' });
-    });
-
-    form.addEventListener('input', function () {
-      if (error && !error.hidden) error.hidden = true;
-    });
-  }
+  /* ---------- year ---------- */
+  var note = document.querySelector('.footer-note');
+  if (note) { note.setAttribute('data-built', '2026'); }
 })();
